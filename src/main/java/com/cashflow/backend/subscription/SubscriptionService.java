@@ -370,4 +370,30 @@ public class SubscriptionService {
         return SubscriptionResponse.from(subscription);
     }
 
+        @Transactional
+        public void deleteSubscription(Long subscriptionId, Long userId) {
+
+        if (subscriptionId == null || userId == null) {
+                throw new ResponseStatusException(
+                        BAD_REQUEST, "subscriptionId and userId are required"
+                );
+        }
+
+        Subscription subscription = subscriptionRepository
+                .findById(subscriptionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        NOT_FOUND, "Subscription not found"
+                ));
+
+        // 구독 소유자 확인
+        if (!subscription.getUser().getId().equals(userId)) {
+                throw new ResponseStatusException(
+                        FORBIDDEN, "Subscription does not belong to user"
+                );
+        }
+
+        subscriptionRepository.delete(subscription);
+        }
+
+
 }
