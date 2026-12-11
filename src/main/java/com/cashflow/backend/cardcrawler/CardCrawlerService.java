@@ -4,6 +4,7 @@ package com.cashflow.backend.cardcrawler;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -14,6 +15,13 @@ import org.springframework.stereotype.Service;
 public class CardCrawlerService {
 
     private final CardDiscoveryService discoveryService;
+
+    private static final Pattern BENEFIT_PATTERN =
+        Pattern.compile(
+            "\\d+(?:\\.\\d+)?\\s*%\\s*(?:할인|적립|캐시백)"
+            + "|[\\d,]+\\s*원\\s*(?:할인|적립|캐시백)"
+            + "|[\\d,]+\\s*(?:포인트|마일리지)"
+        );
 
     public CardCrawlerService(
             CardDiscoveryService discoveryService
@@ -31,15 +39,7 @@ public class CardCrawlerService {
         for (String url : urls) {
 
             try {
-
                 results.add(collect(url));
-
-                Thread.sleep(1000);
-
-            } catch (InterruptedException e) {
-
-                Thread.currentThread().interrupt();
-                break;
 
             } catch (Exception e) {
 
@@ -53,6 +53,14 @@ public class CardCrawlerService {
                     false,
                     e.getMessage()
                 ));
+            }
+
+            try {
+                Thread.sleep(1000);
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
             }
         }
 
@@ -84,18 +92,25 @@ public class CardCrawlerService {
             "script, style, noscript, header, footer, nav"
         ).remove();
 
-        String content = document.body().text();
+        Element main = document.selectFirst(
+            "main, #contents, #content, #container"
+        );
+
+        if (main == null) {
+            main = document.body();
+        }
+
+        String content = main.text()
+            .replaceAll("\\{\\{.*?\\}\\}", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
 
         if (cardName.isBlank()
-                || content.length() < 300
-                || !content.contains("혜택")
-                || !(content.contains("할인")
-                    || content.contains("적립")
-                    || content.contains("캐시백")
-                    || content.contains("마일리지"))) {
+                || content.length() < 200
+                || !BENEFIT_PATTERN.matcher(content).find()) {
 
             throw new IllegalStateException(
-                "유효한 카드 혜택을 확인하지 못했습니다."
+                "실제 할인 또는 적립 정보 확인 실패"
             );
         }
 

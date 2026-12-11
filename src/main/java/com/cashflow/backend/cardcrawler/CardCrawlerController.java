@@ -2,7 +2,9 @@
 package com.cashflow.backend.cardcrawler;
 
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,13 +16,16 @@ public class CardCrawlerController {
 
     private final CardCrawlerService crawlerService;
     private final CardDiscoveryService discoveryService;
+    private final CardSyncService syncService;
 
     public CardCrawlerController(
             CardCrawlerService crawlerService,
-            CardDiscoveryService discoveryService
+            CardDiscoveryService discoveryService,
+            CardSyncService syncService
     ) {
         this.crawlerService = crawlerService;
         this.discoveryService = discoveryService;
+        this.syncService = syncService;
     }
 
     @GetMapping("/discover")
@@ -36,32 +41,39 @@ public class CardCrawlerController {
     }
 
     @PostMapping("/collect")
-    public CollectionResponse collect() {
+    public ResponseEntity<?> collect() {
+        return sync();
+    }
 
-        List<CardCrawlerService.CrawlResult> results =
-            crawlerService.collectCards();
+    @PostMapping("/sync")
+    public ResponseEntity<?> sync() {
 
-        long success = results.stream()
-            .filter(CardCrawlerService.CrawlResult::success)
-            .count();
+        if (!syncService.startSync()) {
 
-        return new CollectionResponse(
-            results.size(),
-            success,
-            results.size() - success,
-            results
-        );
+            return ResponseEntity.status(409)
+                .body(Map.of(
+                    "message",
+                    "이미 카드 수집 작업이 실행 중이거나 시작할 수 없습니다."
+                ));
+        }
+
+        return ResponseEntity.accepted()
+            .body(Map.of(
+                "message",
+                "카드 자동 수집 및 DB 갱신 시작",
+                "state",
+                "RUNNING"
+            ));
+    }
+
+    @GetMapping("/status")
+    public CardSyncService.SyncStatus status() {
+
+        return syncService.getStatus();
     }
 
     public record DiscoveryResponse(
         int totalCards,
         List<String> urls
-    ) {}
-
-    public record CollectionResponse(
-        int totalCards,
-        long successCount,
-        long failedCount,
-        List<CardCrawlerService.CrawlResult> cards
     ) {}
 }

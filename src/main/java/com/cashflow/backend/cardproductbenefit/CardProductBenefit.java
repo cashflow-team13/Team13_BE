@@ -49,6 +49,12 @@ public class CardProductBenefit {
     @Column(precision = 15, scale = 2)
     private BigDecimal minimumAmount;
 
+    @Column(length = 30)
+    private String verificationStatus;
+
+    @Column(length = 2000)
+    private String evidence;
+
     private String merchantName;
 
     private String channel;
@@ -73,5 +79,10 @@ public class CardProductBenefit {
         this.minimumAmount = minimumAmount;
         this.merchantName = merchantName;
         this.channel = channel;
+    }
+
+    public void markCandidate(String evidence) {
+        this.verificationStatus = "PENDING";
+        this.evidence = evidence;
     }
 }

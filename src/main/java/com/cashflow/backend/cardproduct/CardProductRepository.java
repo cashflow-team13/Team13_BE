@@ -1,7 +1,9 @@
+
 package com.cashflow.backend.cardproduct;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CardProductRepository
         extends JpaRepository<CardProduct, Long> {
@@ -10,4 +12,10 @@ public interface CardProductRepository
             String cardCompany,
             String cardName
     );
+
+    Optional<CardProduct> findFirstBySourceUrl(
+            String sourceUrl
+    );
+
+    long countByCardCompany(String cardCompany);
 }
