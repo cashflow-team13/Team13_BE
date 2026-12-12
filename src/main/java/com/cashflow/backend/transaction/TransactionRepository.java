@@ -1,12 +1,21 @@
 
 package com.cashflow.backend.transaction;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import java.time.LocalDate;
 import java.util.List;
 
-public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+import org.springframework.data.jpa.repository.JpaRepository;
 
-    // 특정 계좌의 모든 거래내역 조회
+public interface TransactionRepository
+        extends JpaRepository<Transaction, Long> {
+
     List<Transaction> findByAccountId(Long accountId);
+
+    List<Transaction>
+    findByAccount_User_IdAndTypeAndTransactionDateBetween(
+        Long userId,
+        String type,
+        LocalDate startDate,
+        LocalDate endDate
+    );
 }
