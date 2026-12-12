@@ -114,7 +114,75 @@ public class AdditionalCardCrawlerService {
             }
         }
 
+        for (CrawlResult card : collectOfficialDetails()) {
+            results.putIfAbsent(card.success() ? card.cardCompany() + "|" + card.cardName() : card.sourceUrl(), card);
+        }
         return new ArrayList<>(results.values());
+    }
+
+    private List<CrawlResult> collectOfficialDetails() {
+        List<CrawlResult> results = new ArrayList<>();
+        List<Source> seeds = List.of(
+            new Source("KB국민카드", "https://m.kbcard.com/cards/credit-cards/kb-all-card", "h1"),
+            new Source("하나카드", "https://www.hanacard.co.kr/OPI41000000D.web?CD_PD_SEQ=15857", "h3"),
+            new Source("롯데카드", "https://www.lottecard.co.kr/app/LPCDADB_V100.lc?bId=69957&vtCdKndC=P14028-A14028", "h1")
+        );
+        for (Source seed : seeds) {
+            try {
+                Document doc = seed.company().equals("하나카드")
+                    ? Jsoup.connect(seed.url()).userAgent("CashFlowStudentProject/1.0").timeout(20000).maxBodySize(5_000_000).get()
+                    : fetchDetail(seed);
+                doc.select("script,style,noscript,header,footer,nav").remove();
+                Element heading = doc.selectFirst(seed.headingTag());
+                if (seed.company().equals("하나카드")) {
+                    heading = doc.select("h3").stream().filter(e -> e.text().contains("원더카드") && e.text().contains("DAILY")).findFirst().orElse(null);
+                }
+                String name = heading == null ? "" : heading.text().trim();
+                if (seed.company().equals("KB국민카드") || seed.company().equals("롯데카드")) {
+                    String expected = seed.company().equals("KB국민카드") ? "ALL 카드" : "LOCA 365 카드";
+                    String page = doc.body().text();
+                    if (!page.contains(expected)) throw new IllegalStateException("상품명 확인 실패: " + doc.title());
+                    name = expected;
+                }
+                Element main = doc.selectFirst("main,#contents,#content");
+                String content = (main == null ? doc.body() : main).wholeText().trim();
+                if (!content.contains("연회비") || !BENEFIT_PATTERN.matcher(content).find()) {
+                    content = doc.body().wholeText().trim();
+                }
+                if (name.isBlank() || name.length() > 100 || !content.contains("연회비") || !BENEFIT_PATTERN.matcher(content).find())
+                    throw new IllegalStateException("상품 상세 정보 확인 실패: name=" + name + ", annualFee=" + content.contains("연회비") + ", benefit=" + BENEFIT_PATTERN.matcher(content).find() + ", title=" + doc.title());
+                results.add(new CrawlResult(seed.company(), name, "CREDIT", doc.location(), content, LocalDateTime.now(), true, null));
+            } catch (Exception e) {
+                results.add(new CrawlResult(seed.company(), null, "CREDIT", seed.url(), null, LocalDateTime.now(), false, e.getMessage()));
+            }
+            try { Thread.sleep(1500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
+        return results;
+    }
+
+    private Document fetchDetail(Source seed) throws Exception {
+        List<String> urls = switch (seed.company()) {
+            case "KB국민카드" -> List.of(seed.url(), "https://card.kbcard.com/cards/products/credit-cards/kb-all-card");
+            case "롯데카드" -> List.of("https://www.lottecard.co.kr/app/LPCDADB_V100.lc?vtCdKndC=P14028-A14028", seed.url());
+            default -> List.of(seed.url());
+        };
+        Exception last = null;
+        for (String url : urls) {
+            try {
+                Document doc = Jsoup.connect(url).userAgent("CashFlowStudentProject/1.0")
+                    .timeout(20000).maxBodySize(5_000_000).get();
+                String text = doc.body().text();
+                String expected = switch (seed.company()) {
+                    case "KB국민카드" -> "ALL 카드";
+                    case "롯데카드" -> "LOCA 365 카드";
+                    default -> "원더카드";
+                };
+                if (text.contains(expected) && text.contains("연회비") && BENEFIT_PATTERN.matcher(text).find()) return doc;
+                last = new IllegalStateException("상세 본문 확인 실패: " + doc.title() + ", URL=" + url);
+            } catch (Exception e) { last = e; }
+            Thread.sleep(1500);
+        }
+        throw last == null ? new IllegalStateException("수집 실패") : last;
     }
 
     private List<CrawlResult> collect(Source source)

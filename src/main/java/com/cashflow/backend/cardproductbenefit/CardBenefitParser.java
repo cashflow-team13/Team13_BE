@@ -19,7 +19,7 @@ public class CardBenefitParser {
         Pattern.compile(
             "(\\d+(?:\\.\\d+)?)\\s*%"
             + "[^%\\d]{0,40}?"
-            + "(할인|적립|캐시백)"
+            + "(?:청구|결제일|즉시|포인트|하나머니)?\\s*(할인|적립|캐시백)"
         );
 
     private static final Map<String, List<String>> CATEGORIES =
@@ -27,7 +27,7 @@ public class CardBenefitParser {
             Map.entry("CAFE",
                 List.of("카페", "커피", "스타벅스", "투썸")),
             Map.entry("FOOD",
-                List.of("음식점", "외식", "요식", "배달")),
+                List.of("음식점", "외식", "요식", "배달", "요기요", "쿠팡이츠", "맛집", "딜리버리")),
             Map.entry("TRANSPORT",
                 List.of("대중교통", "버스", "지하철", "택시")),
             Map.entry("SHOPPING",
@@ -37,9 +37,9 @@ public class CardBenefitParser {
             Map.entry("MART",
                 List.of("대형마트", "이마트", "홈플러스", "롯데마트")),
             Map.entry("SUBSCRIPTION",
-                List.of("넷플릭스", "유튜브", "디즈니", "구독")),
+                List.of("넷플릭스", "유튜브", "디즈니", "구독", "OTT", "스트리밍", "웨이브", "Wavve")),
             Map.entry("TELECOM",
-                List.of("통신요금", "이동통신", "휴대폰")),
+                List.of("통신", "통신요금", "이동통신", "휴대폰", "통신비")),
             Map.entry("GAS",
                 List.of("주유", "충전소")),
             Map.entry("MEDICAL",
@@ -77,16 +77,24 @@ public class CardBenefitParser {
                 default -> "UNKNOWN";
             };
 
-            int start = Math.max(0, matcher.start() - 60);
-            int end = Math.min(text.length(), matcher.end() + 60);
-
-            String evidence = text.substring(start, end);
+            // Do not borrow a category from another percentage clause.
+            int start = matcher.start();
+            while (start > 0 && "\n\r·/|;%".indexOf(text.charAt(start - 1)) < 0
+                    && matcher.start() - start < 80) start--;
+            int end = matcher.end();
+            String evidence = text.substring(start, end).replaceAll("\\s+", " ").trim();
+            // Multiple percentages on one line are ambiguous: omit the candidate.
+            int lineStart = text.lastIndexOf('\n', matcher.start()) + 1;
+            int lineEnd = text.indexOf('\n', matcher.end());
+            if (lineEnd < 0) lineEnd = text.length();
+            String line = text.substring(lineStart, lineEnd);
+            if (line.chars().filter(c -> c == '%').count() != 1) continue;
 
             List<String> matchedCategories = CATEGORIES.entrySet()
                 .stream()
                 .filter(entry -> entry.getValue()
                     .stream()
-                    .anyMatch(evidence::contains))
+                    .anyMatch(word -> word.equals("CU") ? Pattern.compile("(?<![A-Za-z])CU(?![A-Za-z])").matcher(evidence).find() : evidence.contains(word)))
                 .map(Map.Entry::getKey)
                 .toList();
 
@@ -98,7 +106,7 @@ public class CardBenefitParser {
                 + "|" + rate.stripTrailingZeros()
                 + "|" + evidence;
 
-            if (!seen.add(key)) {
+            if (category.equals("UNKNOWN") || !seen.add(key)) {
                 continue;
             }
 

@@ -12,21 +12,25 @@ import com.cashflow.backend.cardproduct.CardProduct;
 public class CardBenefitExtractionService {
 
     private final CardBenefitParser parser;
+    private final com.cashflow.backend.cardproduct.CardProductRepository products;
     private final CardProductBenefitRepository repository;
 
     public CardBenefitExtractionService(
             CardBenefitParser parser,
-            CardProductBenefitRepository repository
+            CardProductBenefitRepository repository,
+            com.cashflow.backend.cardproduct.CardProductRepository products
     ) {
         this.parser = parser;
         this.repository = repository;
+        this.products = products;
     }
 
     @Transactional
     public int extractAndSave(CardProduct product) {
 
+        CardProduct locked = products.lockById(product.getId()).orElseThrow();
         List<CardBenefitParser.ParsedBenefit> parsed =
-            parser.parse(product.getBenefitText());
+            parser.parse(locked.getBenefitText());
 
         List<CardProductBenefit> existing =
             repository.findByCardProductId(product.getId());
@@ -40,7 +44,9 @@ public class CardBenefitExtractionService {
                 ))
                 .toList();
 
+        if (parsed.isEmpty()) return 0;
         repository.deleteAll(oldCandidates);
+        repository.flush();
 
         List<CardProductBenefit> benefits =
             parsed.stream()
@@ -48,7 +54,7 @@ public class CardBenefitExtractionService {
 
                     CardProductBenefit benefit =
                         new CardProductBenefit(
-                            product,
+                            locked,
                             item.category(),
                             item.benefitType(),
                             item.benefitRate(),

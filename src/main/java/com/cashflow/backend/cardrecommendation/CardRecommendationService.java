@@ -136,9 +136,10 @@ public class CardRecommendationService {
                         || category.equals("OTHER")
                         || !spending.containsKey(category)
                         || benefit.getBenefitRate() == null
-                        || !"PENDING".equals(
-                            benefit.getVerificationStatus()
-                        )) {
+                        || benefit.getBenefitRate().signum() <= 0
+                        || benefit.getBenefitRate().compareTo(BigDecimal.ONE) > 0
+                        || !("PENDING".equals(benefit.getVerificationStatus())
+                            || "VERIFIED".equals(benefit.getVerificationStatus()))) {
                         continue;
                     }
 
@@ -169,12 +170,18 @@ public class CardRecommendationService {
                 }
 
                 BigDecimal matchedSpending = BigDecimal.ZERO;
+                BigDecimal illustrativeBenefit = BigDecimal.ZERO;
 
                 for (String category : matchedCategories) {
 
                     matchedSpending = matchedSpending.add(
                         spending.get(category)
                     );
+                    BigDecimal bestRate = matchedBenefits.stream()
+                        .filter(b -> category.equals(b.category()))
+                        .map(CardRecommendationResponse.MatchedBenefit::benefitRate)
+                        .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+                    illustrativeBenefit = illustrativeBenefit.add(spending.get(category).multiply(bestRate));
                 }
 
                 BigDecimal matchScore = matchedSpending
@@ -192,6 +199,7 @@ public class CardRecommendationService {
                         card.getCardName(),
                         card.getCardType(),
                         matchScore,
+                        illustrativeBenefit.setScale(2, RoundingMode.HALF_UP),
                         List.copyOf(matchedCategories),
                         matchedBenefits,
                         card.getSourceUrl(),
@@ -205,8 +213,9 @@ public class CardRecommendationService {
         recommendations.sort(
             Comparator.comparing(
                 CardRecommendationResponse
-                    .RecommendedCard::matchScore
+                    .RecommendedCard::illustrativeBenefit
             ).reversed()
+            .thenComparing(CardRecommendationResponse.RecommendedCard::matchScore, Comparator.reverseOrder())
             .thenComparing(
                 CardRecommendationResponse
                     .RecommendedCard::cardId

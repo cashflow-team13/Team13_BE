@@ -21,6 +21,7 @@ public record CardRecommendationResponse(
         String cardName,
         String cardType,
         BigDecimal matchScore,
+        BigDecimal illustrativeBenefit,
         List<String> matchedCategories,
         List<MatchedBenefit> matchedBenefits,
         String sourceUrl,

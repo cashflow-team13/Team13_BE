@@ -10,8 +10,18 @@ public class CardUpdateScheduler {
 
     private final CardSyncService syncService;
 
-    @Value("${cashflow.card.sync.enabled:false}")
+    @Value("${cashflow.card.sync.enabled:true}")
     private boolean enabled;
+
+    @Value("${cashflow.card.sync.cron:0 0 3 * * *}")
+    private String cron;
+
+    @Value("${cashflow.card.sync.zone:Asia/Seoul}")
+    private String zone;
+
+    public java.util.Map<String, Object> configuration() {
+        return java.util.Map.of("enabled", enabled, "cron", cron, "zone", zone);
+    }
 
     public CardUpdateScheduler(
             CardSyncService syncService

@@ -100,9 +100,9 @@ public class CardCrawlerService {
             main = document.body();
         }
 
-        String content = main.text()
+        String content = main.wholeText()
             .replaceAll("\\{\\{.*?\\}\\}", " ")
-            .replaceAll("\\s+", " ")
+            .replaceAll("[ \t]+", " ")
             .trim();
 
         if (cardName.isBlank()

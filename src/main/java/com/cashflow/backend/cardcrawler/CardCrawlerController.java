@@ -19,16 +19,20 @@ public class CardCrawlerController {
     private final CardSyncService syncService;
     private final AdditionalCardCrawlerService additionalCrawlerService;
 
+    private final CardUpdateScheduler scheduler;
+
     public CardCrawlerController(
             CardCrawlerService crawlerService,
             CardDiscoveryService discoveryService,
             CardSyncService syncService,
-            AdditionalCardCrawlerService additionalCrawlerService
+            AdditionalCardCrawlerService additionalCrawlerService,
+            CardUpdateScheduler scheduler
     ) {
         this.crawlerService = crawlerService;
         this.discoveryService = discoveryService;
         this.syncService = syncService;
         this.additionalCrawlerService = additionalCrawlerService;
+        this.scheduler = scheduler;
     }
 
     @GetMapping("/discover")
@@ -67,6 +71,11 @@ public class CardCrawlerController {
                 "state",
                 "RUNNING"
             ));
+    }
+
+    @GetMapping("/schedule")
+    public Map<String, Object> schedule() {
+        return scheduler.configuration();
     }
 
     @GetMapping("/status")

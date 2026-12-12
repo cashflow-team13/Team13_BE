@@ -18,4 +18,7 @@ public interface CardProductRepository
     );
 
     long countByCardCompany(String cardCompany);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select p from CardProduct p where p.id = :id")
+    Optional<CardProduct> lockById(@org.springframework.data.repository.query.Param("id") Long id);
 }
