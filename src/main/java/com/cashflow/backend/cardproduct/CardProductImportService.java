@@ -31,7 +31,11 @@ public class CardProductImportService {
             return SaveStatus.SKIPPED;
         }
 
-        CardProduct product = repository
+    CardProduct product;
+
+    if ("신한카드".equals(result.cardCompany())) {
+
+        product = repository
             .findFirstBySourceUrl(result.sourceUrl())
             .orElseGet(() -> repository
                 .findByCardCompanyAndCardName(
@@ -40,6 +44,16 @@ public class CardProductImportService {
                 )
                 .orElse(null)
             );
+
+    } else {
+
+        product = repository
+            .findByCardCompanyAndCardName(
+                result.cardCompany(),
+                result.cardName()
+            )
+            .orElse(null);
+    }
 
         boolean created = product == null;
 

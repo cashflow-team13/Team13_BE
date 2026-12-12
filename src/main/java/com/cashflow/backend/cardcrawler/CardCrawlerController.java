@@ -17,15 +17,18 @@ public class CardCrawlerController {
     private final CardCrawlerService crawlerService;
     private final CardDiscoveryService discoveryService;
     private final CardSyncService syncService;
+    private final AdditionalCardCrawlerService additionalCrawlerService;
 
     public CardCrawlerController(
             CardCrawlerService crawlerService,
             CardDiscoveryService discoveryService,
-            CardSyncService syncService
+            CardSyncService syncService,
+            AdditionalCardCrawlerService additionalCrawlerService
     ) {
         this.crawlerService = crawlerService;
         this.discoveryService = discoveryService;
         this.syncService = syncService;
+        this.additionalCrawlerService = additionalCrawlerService;
     }
 
     @GetMapping("/discover")
@@ -76,4 +79,11 @@ public class CardCrawlerController {
         int totalCards,
         List<String> urls
     ) {}
+
+    @GetMapping("/additional/preview")
+    public List<CardCrawlerService.CrawlResult>
+            previewAdditionalCards() {
+
+        return additionalCrawlerService.collectCards();
+    }
 }

@@ -17,7 +17,8 @@ public class CardBenefitParser {
 
     private static final Pattern RATE_PATTERN =
         Pattern.compile(
-            "(\\d+(?:\\.\\d+)?)\\s*%\\s*"
+            "(\\d+(?:\\.\\d+)?)\\s*%"
+            + "[^%\\d]{0,40}?"
             + "(할인|적립|캐시백)"
         );
 

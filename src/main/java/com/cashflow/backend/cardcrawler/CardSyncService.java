@@ -3,6 +3,7 @@ package com.cashflow.backend.cardcrawler;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -18,6 +19,7 @@ public class CardSyncService {
 
     private final CardCrawlerService crawlerService;
     private final CardProductImportService importService;
+    private final AdditionalCardCrawlerService additionalCrawlerService;
 
     private final ExecutorService executor =
         Executors.newSingleThreadExecutor();
@@ -33,10 +35,12 @@ public class CardSyncService {
 
     public CardSyncService(
             CardCrawlerService crawlerService,
-            CardProductImportService importService
+            CardProductImportService importService,
+            AdditionalCardCrawlerService additionalCrawlerService
     ) {
         this.crawlerService = crawlerService;
         this.importService = importService;
+        this.additionalCrawlerService = additionalCrawlerService;
     }
 
     public synchronized boolean startSync() {
@@ -81,7 +85,29 @@ public class CardSyncService {
         try {
 
             List<CardCrawlerService.CrawlResult> cards =
-                crawlerService.collectCards();
+        new ArrayList<>();
+
+    try {
+
+        cards.addAll(crawlerService.collectCards());
+
+    } catch (Exception e) {
+
+        cards.add(new CardCrawlerService.CrawlResult(
+            "신한카드",
+            null,
+            null,
+            null,
+            null,
+            LocalDateTime.now(),
+            false,
+            e.getMessage()
+        ));
+    }
+
+    cards.addAll(
+        additionalCrawlerService.collectCards()
+    );
 
             total = cards.size();
 
