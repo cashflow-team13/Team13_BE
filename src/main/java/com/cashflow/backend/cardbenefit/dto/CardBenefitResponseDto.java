@@ -11,9 +11,8 @@ import java.math.BigDecimal;
 public class CardBenefitResponseDto {
 
     private Long id;
-    private Long paymentMethodId;
+    private Long cardProductId;
     private String category;
     private String benefitType;
     private BigDecimal benefitValue;
-
 }

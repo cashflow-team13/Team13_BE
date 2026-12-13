@@ -8,6 +8,6 @@ import java.util.List;
 public interface CardBenefitRepository
         extends JpaRepository<CardBenefit, Long> {
 
-    List<CardBenefit> findByPaymentMethodId(Long paymentMethodId);
+    List<CardBenefit> findByCardProductId(Long cardProductId);
 
 }

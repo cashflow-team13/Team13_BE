@@ -1,13 +1,13 @@
 
 package com.cashflow.backend.cardbenefit.service;
-import com.cashflow.backend.exception.ResourceNotFoundException;
 
+import com.cashflow.backend.exception.ResourceNotFoundException;
 import com.cashflow.backend.cardbenefit.CardBenefit;
 import com.cashflow.backend.cardbenefit.CardBenefitRepository;
 import com.cashflow.backend.cardbenefit.dto.CardBenefitRequestDto;
 import com.cashflow.backend.cardbenefit.dto.CardBenefitResponseDto;
-import com.cashflow.backend.paymentmethod.PaymentMethod;
-import com.cashflow.backend.paymentmethod.PaymentMethodRepository;
+import com.cashflow.backend.cardproduct.CardProduct;
+import com.cashflow.backend.cardproduct.CardProductRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,20 +20,20 @@ import java.util.List;
 public class CardBenefitService {
 
     private final CardBenefitRepository cardBenefitRepository;
-    private final PaymentMethodRepository paymentMethodRepository;
+    private final CardProductRepository cardProductRepository;
 
     // 1. 카드 혜택 등록
     @Transactional
     public CardBenefitResponseDto createCardBenefit(
             CardBenefitRequestDto request) {
 
-        PaymentMethod paymentMethod = paymentMethodRepository
-                .findById(request.getPaymentMethodId())
+        CardProduct cardProduct = cardProductRepository
+                .findById(request.getCardProductId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("결제수단을 찾을 수 없습니다."));
+                        new ResourceNotFoundException("카드 상품을 찾을 수 없습니다."));
 
         CardBenefit cardBenefit = new CardBenefit(
-                paymentMethod,
+                cardProduct,
                 request.getCategory(),
                 request.getBenefitType(),
                 request.getBenefitValue()
@@ -55,12 +55,12 @@ public class CardBenefitService {
         return toResponseDto(cardBenefit);
     }
 
-    // 3. 특정 카드의 혜택 전체 조회
+    // 3. 특정 카드 상품의 혜택 전체 조회
     @Transactional(readOnly = true)
-    public List<CardBenefitResponseDto> getCardBenefitsByPaymentMethod(
-            Long paymentMethodId) {
+    public List<CardBenefitResponseDto> getCardBenefitsByCardProduct(
+            Long cardProductId) {
 
-        return cardBenefitRepository.findByPaymentMethodId(paymentMethodId)
+        return cardBenefitRepository.findByCardProductId(cardProductId)
                 .stream()
                 .map(this::toResponseDto)
                 .toList();
@@ -100,7 +100,7 @@ public class CardBenefitService {
 
         return new CardBenefitResponseDto(
                 cardBenefit.getId(),
-                cardBenefit.getPaymentMethod().getId(),
+                cardBenefit.getCardProduct().getId(),
                 cardBenefit.getCategory(),
                 cardBenefit.getBenefitType(),
                 cardBenefit.getBenefitValue()
