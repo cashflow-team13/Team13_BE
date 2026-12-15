@@ -1,7 +1,7 @@
 
 package com.cashflow.backend.cardbenefit;
 
-import com.cashflow.backend.paymentmethod.PaymentMethod;
+import com.cashflow.backend.cardproduct.CardProduct;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,8 +20,8 @@ public class CardBenefit {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "payment_method_id", nullable = false)
-    private PaymentMethod paymentMethod;
+    @JoinColumn(name = "card_product_id", nullable = false)
+    private CardProduct cardProduct;
 
     @Column(nullable = false)
     private String category;
@@ -33,12 +33,12 @@ public class CardBenefit {
     private BigDecimal benefitValue;
 
     public CardBenefit(
-            PaymentMethod paymentMethod,
+            CardProduct cardProduct,
             String category,
             String benefitType,
             BigDecimal benefitValue) {
 
-        this.paymentMethod = paymentMethod;
+        this.cardProduct = cardProduct;
         this.category = category;
         this.benefitType = benefitType;
         this.benefitValue = benefitValue;

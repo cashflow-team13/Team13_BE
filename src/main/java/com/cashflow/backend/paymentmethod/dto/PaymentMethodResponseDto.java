@@ -10,7 +10,7 @@ public class PaymentMethodResponseDto {
 
     private Long id;
     private Long userId;
+    private Long cardProductId;
     private String cardName;
     private String cardType;
-
 }

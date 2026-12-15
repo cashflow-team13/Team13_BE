@@ -5,6 +5,8 @@ import com.cashflow.backend.paymentmethod.PaymentMethod;
 import com.cashflow.backend.paymentmethod.PaymentMethodRepository;
 import com.cashflow.backend.paymentmethod.dto.PaymentMethodRequestDto;
 import com.cashflow.backend.paymentmethod.dto.PaymentMethodResponseDto;
+import com.cashflow.backend.cardproduct.CardProduct;
+import com.cashflow.backend.cardproduct.CardProductRepository;
 import com.cashflow.backend.user.User;
 import com.cashflow.backend.user.UserRepository;
 import com.cashflow.backend.exception.ResourceNotFoundException;
@@ -21,6 +23,7 @@ public class PaymentMethodService {
 
     private final PaymentMethodRepository paymentMethodRepository;
     private final UserRepository userRepository;
+    private final CardProductRepository cardProductRepository;
 
     // 1. 결제수단 등록
     @Transactional
@@ -31,10 +34,14 @@ public class PaymentMethodService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 
+        CardProduct cardProduct = cardProductRepository
+                .findById(request.getCardProductId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("카드 상품을 찾을 수 없습니다."));
+
         PaymentMethod paymentMethod = new PaymentMethod(
                 user,
-                request.getCardName(),
-                request.getCardType()
+                cardProduct
         );
 
         PaymentMethod saved = paymentMethodRepository.save(paymentMethod);
@@ -72,10 +79,12 @@ public class PaymentMethodService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("결제수단을 찾을 수 없습니다."));
 
-        paymentMethod.update(
-                request.getCardName(),
-                request.getCardType()
-        );
+        CardProduct cardProduct = cardProductRepository
+                .findById(request.getCardProductId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("카드 상품을 찾을 수 없습니다."));
+
+        paymentMethod.update(cardProduct);
 
         return toResponseDto(paymentMethod);
     }
@@ -95,11 +104,14 @@ public class PaymentMethodService {
     private PaymentMethodResponseDto toResponseDto(
             PaymentMethod paymentMethod) {
 
+        CardProduct cardProduct = paymentMethod.getCardProduct();
+
         return new PaymentMethodResponseDto(
                 paymentMethod.getId(),
                 paymentMethod.getUser().getId(),
-                paymentMethod.getCardName(),
-                paymentMethod.getCardType()
+                cardProduct.getId(),
+                cardProduct.getCardName(),
+                cardProduct.getCardType()
         );
     }
 }
