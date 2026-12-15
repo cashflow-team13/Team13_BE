@@ -4,14 +4,7 @@ package com.cashflow.backend.cardproduct;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -19,10 +12,10 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 @Table(
-    name = "card_products",
-    uniqueConstraints = @UniqueConstraint(
-        columnNames = {"card_company", "card_name"}
-    )
+        name = "card_products",
+        uniqueConstraints = @UniqueConstraint(
+                columnNames = {"card_company", "card_name"}
+        )
 )
 public class CardProduct {
 
@@ -68,6 +61,7 @@ public class CardProduct {
         this.verificationStatus = "PENDING";
     }
 
+    // 크롤링 데이터 갱신
     public boolean updateCollectedData(
             String cardType,
             String sourceUrl,
@@ -75,9 +69,9 @@ public class CardProduct {
             LocalDateTime collectedAt
     ) {
         boolean changed =
-            !Objects.equals(this.benefitText, benefitText)
-            || !Objects.equals(this.cardType, cardType)
-            || !Objects.equals(this.sourceUrl, sourceUrl);
+                !Objects.equals(this.benefitText, benefitText)
+                        || !Objects.equals(this.cardType, cardType)
+                        || !Objects.equals(this.sourceUrl, sourceUrl);
 
         this.cardType = cardType;
         this.sourceUrl = sourceUrl;
@@ -91,5 +85,30 @@ public class CardProduct {
         }
 
         return changed;
+    }
+
+    // 기존 수동 수정 기능 유지
+    public void updateBasicInfo(
+            String cardCompany,
+            String cardName,
+            String cardType,
+            String sourceUrl
+    ) {
+        boolean changed =
+                !Objects.equals(this.cardCompany, cardCompany)
+                        || !Objects.equals(this.cardName, cardName)
+                        || !Objects.equals(this.cardType, cardType)
+                        || !Objects.equals(this.sourceUrl, sourceUrl);
+
+        this.cardCompany = cardCompany;
+        this.cardName = cardName;
+        this.cardType = cardType;
+        this.sourceUrl = sourceUrl;
+
+        if (changed) {
+            this.lastChangedAt = LocalDateTime.now();
+            this.lastVerifiedAt = null;
+            this.verificationStatus = "PENDING";
+        }
     }
 }

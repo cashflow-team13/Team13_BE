@@ -2,6 +2,7 @@
 package com.cashflow.backend.paymentmethod;
 
 import com.cashflow.backend.user.User;
+import com.cashflow.backend.cardproduct.CardProduct;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -21,20 +22,16 @@ public class PaymentMethod {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false)
-    private String cardName;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "card_product_id", nullable = false)
+    private CardProduct cardProduct;
 
-    @Column(nullable = false)
-    private String cardType;
-
-    public PaymentMethod(User user, String cardName, String cardType) {
+    public PaymentMethod(User user, CardProduct cardProduct) {
         this.user = user;
-        this.cardName = cardName;
-        this.cardType = cardType;
+        this.cardProduct = cardProduct;
     }
 
-    public void update(String cardName, String cardType) {
-        this.cardName = cardName;
-        this.cardType = cardType;
+    public void update(CardProduct cardProduct) {
+        this.cardProduct = cardProduct;
     }
 }

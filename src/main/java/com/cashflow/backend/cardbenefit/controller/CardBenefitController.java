@@ -38,13 +38,14 @@ public class CardBenefitController {
     }
 
     // 3. 특정 카드의 혜택 전체 조회
-    @GetMapping("/payment-method/{paymentMethodId}")
-    public ResponseEntity<List<CardBenefitResponseDto>> getCardBenefitsByPaymentMethod(
-            @PathVariable Long paymentMethodId) {
+    @GetMapping("/card-product/{cardProductId}")
+    public ResponseEntity<List<CardBenefitResponseDto>> getCardBenefitsByCardProduct(
+            @PathVariable Long cardProductId) {
 
         return ResponseEntity.ok(
-                cardBenefitService.getCardBenefitsByPaymentMethod(paymentMethodId));
+                cardBenefitService.getCardBenefitsByCardProduct(cardProductId));
     }
+
 
     // 4. 카드 혜택 수정
     @PutMapping("/{id}")

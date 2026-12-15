@@ -15,8 +15,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class CardBenefitRequestDto {
 
-    @NotNull(message = "결제수단 ID는 필수 입력 항목입니다.")
-    private Long paymentMethodId;
+    @NotNull(message = "카드 상품 ID는 필수 입력 항목입니다.")
+    private Long cardProductId;
 
     @NotBlank(message = "혜택 카테고리는 필수 입력 항목입니다.")
     private String category;
