@@ -50,14 +50,22 @@ CashFlow는 사용자의 계좌와 거래내역을 통합 관리하고, 소비�
 
 CashFlow는 별도의 설치 없이 웹 브라우저에서 이용할 수 있습니다.
 
-**서비스 URL:** [CashFlow 바로가기](배포-완료-후-서비스-URL-입력)
+**서비스 URL** [CashFlow 바로가기](https://team13be-production.up.railway.app/)
+
+Spring Boot는 `src/main/resources/static`의 프런트엔드와 `/api`를 같은 주소에서 제공합니다. Railway는 이 저장소의 `main`을 배포합니다.
+
+프런트엔드를 배포할 때는 `team13_frontend`의 변경을 `main`에 반영한 뒤 이 저장소에서 다음 명령을 실행하고, 생성된 커밋을 `main`에 반영합니다.
+
+```sh
+git subtree pull --prefix=src/main/resources/static https://github.com/cashflow-team13/team13_frontend.git main --squash
+```
 
 ## API 문서
 
 CashFlow의 주요 기능은 REST API를 통해 제공됩니다.
 
 - [CashFlow 통합 API 명세서 (Notion)](https://app.notion.com/4061ef1ce887807892e8cb8109862f4e)
-- Swagger / OpenAPI: 배포 후 문서 URL 추가
+- [Swagger UI](https://team13be-production.up.railway.app/swagger-ui/index.html)
 
 ## 오픈소스 활용
 
