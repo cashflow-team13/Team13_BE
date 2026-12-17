@@ -20,100 +20,203 @@ public class CashFlowSampleDataService {
     private final MockarooClient mockarooClient;
 
     public List<MockTransactionResponse> generateSampleData(
-            int months,
-            int count
-    ) {
-        if (months < 1 || months > 6) {
-            throw new IllegalArgumentException(
-                    "생성 기간은 1~6개월이어야 합니다."
-            );
-        }
-
-        if (count < 1 || count > 1000) {
-            throw new IllegalArgumentException(
-                    "거래 개수는 1~1000 사이여야 합니다."
-            );
-        }
-
-        LocalDate today = LocalDate.now();
-        LocalDate startDate = today.minusMonths(months);
-
-        List<MockTransactionResponse> result = new ArrayList<>();
-
-        // 1. Mockaroo 일반 소비 데이터
-        List<MockTransactionResponse> mockData =
-                mockarooClient.getTransactions(count);
-
-        for (MockTransactionResponse transaction : mockData) {
-            // 정기 구독 중복 생성 방지
-            if ("구독".equals(transaction.category())
-                    || (transaction.merchantName() != null
-                    && List.of("넷플릭스", "유튜브 프리미엄",
-                            "티빙", "디즈니+", "뮤직박스")
-                            .contains(transaction.merchantName().trim()))) {
-                    continue;
-            }
-            
-            if (transaction.transactionDate() == null
-                    || transaction.amount() == null
-                    || transaction.amount().compareTo(BigDecimal.ZERO) <= 0) {
-                continue;
-            }
-
-            // 요청한 기간의 거래만 사용
-            if (transaction.transactionDate().isBefore(startDate)
-                    || transaction.transactionDate().isAfter(today)) {
-                continue;
-            }
-
-            // 일반 소비 거래만 남김
-            result.add(new MockTransactionResponse(
-                    transaction.amount(),
-                    "EXPENSE",
-                    transaction.category(),
-                    transaction.merchantName(),
-                    transaction.transactionDate()
-            ));
-
-            
-        }
-
-        // 2. 월급 데이터 생성
-        for (int i = months - 1; i >= 0; i--) {
-            LocalDate month = today.withDayOfMonth(1).minusMonths(i);
-
-            // 매월 25일 기준 ±2일
-            int dayOffset = ThreadLocalRandom.current().nextInt(-2, 3);
-            LocalDate salaryDate = month.withDayOfMonth(25)
-                    .plusDays(dayOffset);
-
-            // 월급 250만원 기준 ±5만원
-            int amountOffset = ThreadLocalRandom.current()
-                    .nextInt(-50000, 50001);
-
-            if (!salaryDate.isBefore(startDate)
-                    && !salaryDate.isAfter(today)) {
-                result.add(new MockTransactionResponse(
-                        BigDecimal.valueOf(2500000L + amountOffset),
-                        "INCOME",
-                        "급여",
-                        "ABC회사",
-                        salaryDate
-                ));
-            }
-        }
-
-        
-        // 3. 구독 결제 데이터 추가
-        result.addAll(generateSubscriptionData(startDate, today));
-
-        // 4. 날짜순 정렬
-        return result.stream()
-                .sorted((a, b) ->
-                        a.transactionDate().compareTo(b.transactionDate()))
-                .toList();
-
+        int months,
+        int count
+) {
+    if (months < 1 || months > 6) {
+        throw new IllegalArgumentException(
+                "생성 기간은 1~6개월이어야 합니다."
+        );
     }
+
+    if (count < 1 || count > 1000) {
+        throw new IllegalArgumentException(
+                "거래 개수는 1~1000 사이여야 합니다."
+        );
+    }
+
+    LocalDate today = LocalDate.now();
+    LocalDate startDate = today.minusMonths(months);
+
+    ThreadLocalRandom random = ThreadLocalRandom.current();
+
+    List<MockTransactionResponse> result = new ArrayList<>();
+
+    long days = today.toEpochDay()
+            - startDate.toEpochDay() + 1;
+
+    // 1. Mockaroo 일반 소비 데이터
+    List<MockTransactionResponse> mockData =
+            mockarooClient.getTransactions(count);
+
+    for (MockTransactionResponse transaction : mockData) {
+
+        String merchant = transaction.merchantName();
+
+        if (merchant == null || merchant.isBlank()) {
+            continue;
+        }
+
+        String category = transaction.category();
+
+        if (category == null || category.isBlank()) {
+            category = "기타";
+        }
+
+        // 구독 및 급여 중복 생성 방지
+        if ("구독".equals(category)
+                || "급여".equals(category)
+                || "INCOME".equals(transaction.type())
+                || List.of("넷플릭스", "유튜브 프리미엄",
+                           "티빙", "디즈니+", "뮤직박스")
+                       .contains(merchant.trim())) {
+            continue;
+        }
+
+        // 최근 3개월 내 거래 날짜 생성
+        LocalDate date = startDate.plusDays(
+                random.nextLong(days)
+        );
+
+        // 분류별 현실적인 소비 금액 생성
+        long amount = switch (category) {
+            case "식비" ->
+                random.nextInt(80, 251) * 100L;
+
+            case "카페" ->
+                random.nextInt(30, 81) * 100L;
+
+            case "교통", "교통비" ->
+                random.nextInt(15, 51) * 100L;
+
+            case "쇼핑" ->
+                random.nextInt(100, 801) * 100L;
+
+            case "생활" ->
+                random.nextInt(30, 301) * 100L;
+
+            default ->
+                random.nextInt(30, 201) * 100L;
+        };
+
+        result.add(new MockTransactionResponse(
+                BigDecimal.valueOf(amount),
+                "EXPENSE",
+                category,
+                merchant,
+                date
+        ));
+    }
+
+    // 2. 교통비 데이터 추가
+    for (LocalDate date = startDate;
+         !date.isAfter(today);
+         date = date.plusDays(1)) {
+
+        // 평일 중 약 60%의 확률로 교통비 생성
+        if (date.getDayOfWeek().getValue() <= 5
+                && random.nextInt(100) < 60) {
+
+            result.add(new MockTransactionResponse(
+                    BigDecimal.valueOf(
+                            random.nextInt(15, 41) * 100L
+                    ),
+                    "EXPENSE",
+                    "교통",
+                    "대중교통",
+                    date
+            ));
+        }
+    }
+
+    // 3. 월급과 추가 수입, 정기 지출 생성
+    for (LocalDate month = startDate.withDayOfMonth(1);
+         !month.isAfter(today);
+         month = month.plusMonths(1)) {
+
+        // 매월 25일 월급
+        LocalDate salaryDate = month.withDayOfMonth(25);
+
+        if (!salaryDate.isBefore(startDate)
+                && !salaryDate.isAfter(today)) {
+
+            long salary = 2500000L
+                    + random.nextInt(-50000, 50001);
+
+            result.add(new MockTransactionResponse(
+                    BigDecimal.valueOf(salary),
+                    "INCOME",
+                    "급여",
+                    "ABC회사",
+                    salaryDate
+            ));
+        }
+
+        // 비정기적 추가 수입
+        LocalDate extraDate = month.withDayOfMonth(
+                random.nextInt(1, 21)
+        );
+
+        if (!extraDate.isBefore(startDate)
+                && !extraDate.isAfter(today)
+                && random.nextBoolean()) {
+
+            String[] incomeNames = {
+                    "중고 거래", "아르바이트", "환급금"
+            };
+
+            result.add(new MockTransactionResponse(
+                    BigDecimal.valueOf(
+                            random.nextInt(30, 201) * 1000L
+                    ),
+                    "INCOME",
+                    "기타수입",
+                    incomeNames[random.nextInt(3)],
+                    extraDate
+            ));
+        }
+
+        // 매월 10일 대출 이자
+        LocalDate loanDate = month.withDayOfMonth(10);
+
+        if (!loanDate.isBefore(startDate)
+                && !loanDate.isAfter(today)) {
+
+            result.add(new MockTransactionResponse(
+                    BigDecimal.valueOf(150000),
+                    "EXPENSE",
+                    "금융",
+                    "대출 이자",
+                    loanDate
+            ));
+        }
+
+        // 매월 15일 통신비
+        LocalDate phoneDate = month.withDayOfMonth(15);
+
+        if (!phoneDate.isBefore(startDate)
+                && !phoneDate.isAfter(today)) {
+
+            result.add(new MockTransactionResponse(
+                    BigDecimal.valueOf(55000),
+                    "EXPENSE",
+                    "통신",
+                    "휴대폰 요금",
+                    phoneDate
+            ));
+        }
+    }
+
+    // 4. 구독 결제 데이터 생성
+    result.addAll(generateSubscriptionData(startDate, today));
+
+    // 5. 날짜순 정렬
+    return result.stream()
+            .sorted((a, b) ->
+                    a.transactionDate()
+                            .compareTo(b.transactionDate()))
+            .toList();
+}
 
     
     private List<MockTransactionResponse> generateSubscriptionData(
