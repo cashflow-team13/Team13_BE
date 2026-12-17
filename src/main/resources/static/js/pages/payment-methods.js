@@ -103,26 +103,191 @@ async function loadBenefits() {
   $("benefits").innerHTML = `<div class="benefits"><div class="table-head"><span>분류</span><span>혜택 종류</span><span></span><span class="r">혜택</span><span></span></div>${rows}</div>`;
 }
 
-function cardForm(title, card) {
-  const owned = new Set(cards.filter((c) => c.id !== card.id).map((c) => c.cardProductId));
-  const options = products.filter((p) => !owned.has(p.id)).map((p) => ({ value: p.id, label: `${p.cardCompany} ${p.cardName}` }));
-  if (!options.length) {
+async function cardForm(title, card) {
+  const uid = userId();
+
+  // 이미 등록한 카드 제외
+  const owned = new Set(
+    cards
+      .filter(c => c.id !== card.id)
+      .map(c => Number(c.cardProductId))
+  );
+
+  const available = products.filter(
+    p => !owned.has(Number(p.id))
+  );
+
+  if (!available.length) {
     toast("더 추가할 수 있는 카드 상품이 없어요.", true);
     return;
   }
+
+  // 추천 카드 목록 조회
+  let recommendedIds = [];
+
+  try {
+    const result = await Api.recommendCards(uid);
+
+    recommendedIds = (result.recommendations || [])
+      .map(c => Number(c.cardId));
+
+  } catch (e) {
+    // 추천 조회 실패 시에도 전체 카드 검색 가능
+    recommendedIds = [];
+  }
+
+  if (uid !== userId()
+      || document.getElementById("d-cardProductId")) {
+    return;
+  }
+
+  // 추천 순서대로 카드 정렬
+  const recommended = recommendedIds
+    .map(id => available.find(p => Number(p.id) === id))
+    .filter(Boolean);
+
+  const remaining = available.filter(
+    p => !recommendedIds.includes(Number(p.id))
+  );
+
+  const ordered = [...recommended, ...remaining];
+
+  const cardLabel = p =>
+    `${p.cardCompany} ${p.cardName}`;
+
+  const options = ordered.map(p => ({
+    value: p.id,
+    label: cardLabel(p)
+  }));
+
+  // 카드 추가 및 수정 창
   openForm({
-    title, submitLabel: card.id ? "저장" : "추가",
+    title,
+    submitLabel: card.id ? "저장" : "추가",
+
     fields: [
-      { name: "cardProductId", label: "카드 상품", type: "select", value: card.cardProductId || options[0].value, options },
+      {
+        name: "cardSearch",
+        label: "카드 검색",
+        placeholder: "카드명 또는 카드사 입력"
+      },
+      {
+        name: "cardProductId",
+        label: "카드 상품",
+        type: "select",
+        required: true,
+        value: card.cardProductId || options[0].value,
+        options
+      }
     ],
+
     onSubmit: async (v) => {
-      const body = { userId: userId(), cardProductId: Number(v.cardProductId) };
-      const saved = card.id ? await Api.updatePaymentMethod(card.id, body) : await Api.createPaymentMethod(body);
-      if (!card.id) selectedId = saved.id;
-      toast(card.id ? "카드를 저장했어요." : `${josa(saved.cardName, "을", "를")} 추가했어요.`);
+      const productId = Number(v.cardProductId);
+
+      if (!available.some(p => Number(p.id) === productId)) {
+        throw new Error("카드 상품을 선택해 주세요.");
+      }
+
+      const body = {
+        userId: uid,
+        cardProductId: productId
+      };
+
+      const saved = card.id
+        ? await Api.updatePaymentMethod(card.id, body)
+        : await Api.createPaymentMethod(body);
+
+      if (!card.id) {
+        selectedId = saved.id;
+      }
+
+      toast(
+        card.id
+          ? "카드를 저장했어요."
+          : `${josa(saved.cardName, "을", "를")} 추가했어요.`
+      );
+
       await loadCards();
-    },
+    }
   });
+
+  const searchInput =
+    document.getElementById("d-cardSearch");
+
+  const select =
+    document.getElementById("d-cardProductId");
+
+  // 공백과 대소문자를 무시하고 검색
+  const normalize = value =>
+    String(value || "")
+      .toLowerCase()
+      .replace(/\s+/g, "");
+
+  function renderOptions(keyword = "") {
+    const query = normalize(keyword);
+    const previous = select.value;
+
+    const matches = p =>
+      normalize(cardLabel(p)).includes(query);
+
+    const filteredRecommended =
+      recommended.filter(matches);
+
+    const filteredRemaining =
+      remaining.filter(matches);
+
+    select.replaceChildren();
+
+    function appendGroup(label, list) {
+      if (!list.length) return;
+
+      const group = document.createElement("optgroup");
+      group.label = label;
+
+      list.forEach(p => {
+        const option = document.createElement("option");
+
+        option.value = p.id;
+        option.textContent = cardLabel(p);
+
+        group.appendChild(option);
+      });
+
+      select.appendChild(group);
+    }
+
+    // 추천 카드부터 상단에 표시
+    appendGroup("맞춤 추천 카드", filteredRecommended);
+    appendGroup("전체 카드 상품", filteredRemaining);
+
+    // 검색 결과 없음
+    if (!select.options.length) {
+      const option = document.createElement("option");
+
+      option.value = "";
+      option.textContent = "검색 결과가 없습니다.";
+      option.disabled = true;
+      option.selected = true;
+
+      select.appendChild(option);
+      return;
+    }
+
+    // 이전 선택값 유지
+    if ([...select.options].some(o => o.value === previous)) {
+      select.value = previous;
+    } else {
+      select.selectedIndex = 0;
+    }
+  }
+
+  // 검색어 입력 시 실시간 필터링
+  searchInput.addEventListener("input", () => {
+    renderOptions(searchInput.value);
+  });
+
+  renderOptions();
+  
 }
 
 function benefitForm(title, benefit) {
