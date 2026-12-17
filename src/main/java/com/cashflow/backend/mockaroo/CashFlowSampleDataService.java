@@ -1,15 +1,17 @@
 
 package com.cashflow.backend.mockaroo;
 
-import com.cashflow.backend.transaction.dto.MockTransactionResponse;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+
+import org.springframework.stereotype.Service;
+
+import com.cashflow.backend.transaction.dto.MockTransactionResponse;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +45,15 @@ public class CashFlowSampleDataService {
                 mockarooClient.getTransactions(count);
 
         for (MockTransactionResponse transaction : mockData) {
+            // 정기 구독 중복 생성 방지
+            if ("구독".equals(transaction.category())
+                    || (transaction.merchantName() != null
+                    && List.of("넷플릭스", "유튜브 프리미엄",
+                            "티빙", "디즈니+", "뮤직박스")
+                            .contains(transaction.merchantName().trim()))) {
+                    continue;
+            }
+            
             if (transaction.transactionDate() == null
                     || transaction.amount() == null
                     || transaction.amount().compareTo(BigDecimal.ZERO) <= 0) {
@@ -63,6 +74,8 @@ public class CashFlowSampleDataService {
                     transaction.merchantName(),
                     transaction.transactionDate()
             ));
+
+            
         }
 
         // 2. 월급 데이터 생성
@@ -159,6 +172,7 @@ public class CashFlowSampleDataService {
                             paymentDate
                     ));
                 }
+
 
                 month = month.plusMonths(1);
             }
