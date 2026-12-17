@@ -1,17 +1,22 @@
 
 package com.cashflow.backend.account;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.cashflow.backend.account.dto.AccountCreateRequest;
 import com.cashflow.backend.account.dto.AccountResponse;
 import com.cashflow.backend.account.dto.AccountUpdateRequest;
+import com.cashflow.backend.exception.ResourceNotFoundException;
+import com.cashflow.backend.mockaroo.SampleDataImportRepository;
+import com.cashflow.backend.subscription.RejectedSubscriptionRepository;
+import com.cashflow.backend.transaction.TransactionRepository;
 import com.cashflow.backend.user.User;
 import com.cashflow.backend.user.UserRepository;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +25,9 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final UserRepository userRepository;
+    private final TransactionRepository transactionRepository;
+    private final RejectedSubscriptionRepository rejectedSubscriptionRepository;
+    private final SampleDataImportRepository sampleDataImportRepository;
 
     // 1. 계좌 생성
     @Transactional
@@ -81,8 +89,27 @@ public class AccountService {
 
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("계좌를 찾을 수 없습니다."));
+                        new ResourceNotFoundException(
+                                "계좌를 찾을 수 없습니다."));
 
+        // 1. 연결된 거래 내역 삭제
+        transactionRepository.deleteAll(
+                transactionRepository.findByAccountId(accountId)
+        );
+
+        // 2. 구독 탐지 제외 기록 삭제
+        rejectedSubscriptionRepository.deleteAll(
+                rejectedSubscriptionRepository.findByAccountId(accountId)
+        );
+
+        // 3. 샘플 데이터 등록 이력 삭제
+        sampleDataImportRepository.deleteByAccountId(accountId);
+
+        // 연관 데이터 삭제를 DB에 먼저 반영
+        accountRepository.flush();
+
+        // 4. 계좌 삭제
         accountRepository.delete(account);
+        accountRepository.flush();
     }
 }

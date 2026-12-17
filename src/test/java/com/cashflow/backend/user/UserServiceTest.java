@@ -1,23 +1,29 @@
 package com.cashflow.backend.user;
 
-import com.cashflow.backend.exception.ResourceNotFoundException;
-import com.cashflow.backend.user.dto.UserRequestDto;
-import com.cashflow.backend.user.dto.UserResponseDto;
-import com.cashflow.backend.user.service.UserService;
+import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import com.cashflow.backend.account.AccountRepository;
+import com.cashflow.backend.account.AccountService;
+import com.cashflow.backend.exception.ResourceNotFoundException;
+import com.cashflow.backend.paymentmethod.PaymentMethodRepository;
+import com.cashflow.backend.subscription.SubscriptionRepository;
+import com.cashflow.backend.user.dto.UserRequestDto;
+import com.cashflow.backend.user.dto.UserResponseDto;
+import com.cashflow.backend.user.service.UserService;
 
 /**
  * UserService 단위 테스트 (DB 없이 Mockito로 UserRepository를 대체)
@@ -27,6 +33,18 @@ class UserServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+private AccountRepository accountRepository;
+
+    @Mock
+    private AccountService accountService;
+
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
+
+    @Mock
+    private PaymentMethodRepository paymentMethodRepository;
 
     @InjectMocks
     private UserService userService;
