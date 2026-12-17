@@ -290,11 +290,31 @@ const Api = {
     return request("DELETE", `/api/payment-methods/${id}`);
   },
 
-  // 카드 혜택, 카드 상품 기준
-  async listCardBenefits(cardProductId) {
-    if (CONFIG.USE_MOCK) return mockDelay(MockDB.data.cardBenefits.filter((b) => b.cardProductId === Number(cardProductId)));
-    return request("GET", `/api/card-benefits/card-product/${cardProductId}`);
-  },
+async listCardBenefits(cardProductId) {
+  if (CONFIG.USE_MOCK) {
+    return mockDelay(MockDB.data.cardBenefits.filter(
+      b => b.cardProductId === Number(cardProductId)
+    ));
+  }
+
+  const [manual, collected] = await Promise.all([
+    request("GET", `/api/card-benefits/card-product/${cardProductId}`),
+    request("GET", `/api/card-product-benefits/card/${cardProductId}`)
+  ]);
+
+  return [
+    ...manual.map(b => ({ ...b, collected: false })),
+
+    ...collected
+      .filter(b => b.benefitRate != null)
+      .map(b => ({
+        ...b,
+        benefitValue: Number(b.benefitRate) * 100,
+        collected: true
+      }))
+  ];
+},
+
   async createCardBenefit(body) {
     if (CONFIG.USE_MOCK) {
       mockFind("cardProducts", body.cardProductId);

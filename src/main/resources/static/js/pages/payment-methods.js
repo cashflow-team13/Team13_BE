@@ -98,7 +98,14 @@ async function loadBenefits() {
       <span>${BENEFIT_TYPE[b.benefitType] || esc(b.benefitType)}</span>
       <span class="share"><span class="bar ${b.benefitType === "DISCOUNT" ? "" : "mint"}"><i style="width:${Math.round(Number(b.benefitValue) / max * 100)}%"></i></span></span>
       <span class="r num">${Number(b.benefitValue)}%</span>
-      <span class="actions"><button class="btn ghost" type="button" data-edit="${b.id}">수정</button><button class="btn ghost del" type="button" data-del="${b.id}">삭제</button></span>
+      <span class="actions">
+        ${b.collected ? "" : `
+          <button class="btn ghost" type="button"
+                  data-edit="${b.id}">수정</button>
+          <button class="btn ghost del" type="button"
+                  data-del="${b.id}">삭제</button>
+        `}
+      </span>
     </div>`).join("");
   $("benefits").innerHTML = `<div class="benefits"><div class="table-head"><span>분류</span><span>혜택 종류</span><span></span><span class="r">혜택</span><span></span></div>${rows}</div>`;
 }
@@ -352,9 +359,9 @@ $("cards").onkeydown = (e) => {
 $("benefits").onclick = async (e) => {
   const editId = Number(e.target.dataset.edit);
   const delId = Number(e.target.dataset.del);
-  if (editId) benefitForm("혜택 수정", benefits.find((b) => b.id === editId));
+  if (editId) benefitForm("혜택 수정", benefits.find(b => !b.collected && b.id === editId));
   if (delId) {
-    const benefit = benefits.find((b) => b.id === delId);
+    const benefit = benefits.find(b => !b.collected && b.id === delId);
     const ok = await confirmBox({ title: `${categoryLabel(benefit.category)} 혜택을 삭제할까요?`, message: "이 카드 상품을 쓰는 모든 사용자에게서 빠져요. 되돌릴 수 없어요." });
     if (!ok) return;
     try {
